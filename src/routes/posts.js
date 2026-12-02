@@ -32,25 +32,33 @@ router.post('/:id/likes', async (req, res) => {
         return res.status(400).json({ error: "post id must be a number" });
     }
 
+    const client = await pool.connect();
     try {
-        const result = await pool.query(
-            'INSERT INTO likes (user_id, post_id) VALUES ($1, $2) RETURNING * ',
+        await client.query("BEGIN");
+
+        const result = await client.query(
+            `INSERT into likes (user_id, post_id) VALUES ($1, $2) RETURNING *`,
             [req.userId, postId]
         );
+        await client.query(
+            'UPDATE posts SET like_count = like_count + 1 WHERE id = $1',
+            [postId]
+        );
 
+        await client.query('COMMIT');
         res.status(201).json(result.rows[0]);
-    }
-    catch (err) {
+    } catch (err) {
+        await client.query('ROLLBACK');
         if (err.code === '23505') {
             return res.status(409).json({ error: 'already liked' });
         }
         if (err.code === '23503') {
-            return res.status(404).json({ error: "post or user not found" });
+            return res.status(404).json({ error: 'post or user not found' });
         }
-        console.error(err);
-        res.status(500).json({ error: "Something went wrong" });
+        throw err;
+    } finally {
+        client.release();
     }
-
 });
 
 router.delete('/:id/likes', async (req, res) => {
@@ -60,20 +68,36 @@ router.delete('/:id/likes', async (req, res) => {
         return res.status(400).json({ error: "post id must be a number" })
     }
 
+    const client = await pool.connect();
+
     try {
-        const result = await pool.query(
-            "DELETE FROM likes WHERE user_id = $1 and post_id= $2 ",
+        await client.query('BEGIN');
+
+        const result = await client.query(
+            `DELETE FROM likes WHERE user_id = $1 AND post_id = $2 RETURNING *`,
             [req.userId, postId]
         );
 
         if (result.rowCount === 0) {
+            await client.query('ROLLBACK');
             return res.status(404).json({ error: 'Post was never liked' });
         }
+
+        await client.query(
+            'UPDATE posts SET like_count = like_count -1 WHERE id =$1',
+            [postId]
+        );
+
+        await client.query('COMMIT');
+
         res.status(204).end();
     }
     catch (err) {
-        console.error(err);
-        res.status(500).json({ error: "Something went wrong" });
+        await client.query('ROLLBACK');
+        throw err;  
+    }
+    finally{
+        client.release();
     }
 
 });
