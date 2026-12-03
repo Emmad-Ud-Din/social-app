@@ -39,6 +39,7 @@ tests/
   profile.test.js          profiles: who sees posts, friend count, no email, route order
   me.test.js               editing your profile: partial updates, empty bio, validation
   unfriend.test.js         unfriend, reject, cancel; only your own friendships
+  likecount.test.js        the stored like count stays right, even when a like or unlike fails
 .github/workflows/test.yml  runs npm test on GitHub for every push
 .env.example     template for .env (never commit .env)
 .env.test.example template for .env.test, used by npm test
