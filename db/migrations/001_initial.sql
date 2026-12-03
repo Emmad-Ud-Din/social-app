@@ -1,5 +1,5 @@
 -- Social App schema, written exercise by exercise.
--- Run with:  psql -U minifb -h localhost -d minifb -f db/schema.sql
+-- Applied by `npm run migrate` (db/migrate.js); never edit it after it has run.
 
 -- Exercise 1: users
 CREATE TABLE users(

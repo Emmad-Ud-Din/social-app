@@ -1,4 +1,4 @@
--- Sample data for practising queries. Run after schema.sql.
+-- Sample data for practising queries. Run after `npm run migrate`.
 -- Times are relative to now() so "newest first" is predictable.
 
 -- Every sample user's password is password123. The value stored is its bcrypt

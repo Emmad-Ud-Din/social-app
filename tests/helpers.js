@@ -1,14 +1,11 @@
-const fs = require('fs');
-const path = require('path');
 const request = require('supertest');
 const pool = require('../src/db');
 const app = require('../src/app');
-
-const schema = fs.readFileSync(path.join(__dirname,'../db/schema.sql'), 'utf8');
+const migrate = require('../db/migrate');
 
 async function resetDb(){
     await pool.query('DROP SCHEMA public CASCADE ; CREATE SCHEMA public;');
-    await pool.query(schema);
+    await migrate(pool);
 }
 
 async function signupAndLogin(email, name) {

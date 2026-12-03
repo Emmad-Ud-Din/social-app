@@ -5,6 +5,7 @@
   "scripts": {
     "start": "node --env-file=.env src/index.js",
     "dev": "node --env-file=.env --watch src/index.js",
+    "migrate": "node --env-file=.env db/migrate.js",
     "test": "node --env-file=.env.test --test --test-concurrency=1"
   },
   "repository": {

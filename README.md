@@ -7,7 +7,8 @@ Node + Express API, built one exercise at a time.
 
 ```
 db/
-  schema.sql     tables, constraints and indexes
+  migrations/    the schema, one numbered change per file (001_initial.sql, ...)
+  migrate.js     runs the migrations a database hasn't had yet (npm run migrate)
   seed.sql       sample data (Ann, Ben, Cara, Dev, Eve)
   queries.sql    practice queries, up to the news feed
 src/
@@ -53,9 +54,9 @@ Requires PostgreSQL and Node.js 20.6 or newer.
 
 ```bash
 psql -U postgres -c "CREATE ROLE minifb LOGIN PASSWORD 'minifb'" -c "CREATE DATABASE minifb OWNER minifb"
-psql -U minifb -h localhost -d minifb -f db/schema.sql
-psql -U minifb -h localhost -d minifb -f db/seed.sql     # optional sample data
 ```
+
+The tables themselves are created by the migrations in step 3.
 
 **2. Configure the API:** copy `.env.example` to `.env` and fill in your own
 values:
@@ -73,8 +74,13 @@ so keep it out of the code and out of Git. Restart the server after changing
 
 ```bash
 npm install
+npm run migrate    # creates or updates the tables
+psql -U minifb -h localhost -d minifb -f db/seed.sql     # optional sample data
 npm run dev        # restarts on every save; use npm start for a plain run
 ```
+
+Run `npm run migrate` again whenever you pull new migrations; it only applies
+the ones your database hasn't had yet.
 
 The API listens on http://localhost:3000.
 
@@ -89,6 +95,36 @@ The tests delete and recreate every table in the test database on each run, so
 never point `.env.test` at your real database.
 
 Handy psql commands: `\dt` list tables, `\d posts` describe a table, `\q` quit.
+
+## Changing the database: migrations
+
+The schema lives in `db/migrations/`, as numbered SQL files that run in order.
+Each database records the files it has already run in its
+`schema_migrations` table, and `npm run migrate` runs only the new ones, each
+inside a transaction: if a migration fails, none of it is applied and later
+migrations don't run.
+
+To change the schema:
+
+1. Add a new file with the next number, e.g. `db/migrations/002_add_something.sql`.
+2. Run `npm run migrate` to apply it to your database.
+3. Run `npm test`. The tests build their database from all the migrations, so
+   they check the new one too.
+
+Never edit a migration that has already been run somewhere: databases that
+ran it won't run it again. Write a new migration instead.
+
+**Existing databases made before migrations** (from the old `db/schema.sql`)
+already have everything in `001_initial.sql`. Mark it as applied once, then
+migrate as usual:
+
+```sql
+CREATE TABLE IF NOT EXISTS schema_migrations (
+    name TEXT PRIMARY KEY,
+    applied_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+INSERT INTO schema_migrations (name) VALUES ('001_initial.sql');
+```
 
 ## Web front end
 
@@ -208,7 +244,7 @@ users ──< friendships >── users
 
 ## Progress
 
-### Database design (`db/schema.sql`)
+### Database design (`db/migrations/`)
 
 | Exercise | Table | Concepts | Status |
 |---|---|---|---|
@@ -253,3 +289,4 @@ users ──< friendships >── users
 | 20 | Feature: unfriending, rejecting and cancelling requests with one `DELETE`, a `WHERE` that only matches your own rows (no 403 needed), 204 vs 200 | ✅ |
 | 21 | Transactions: a stored `like_count` kept in step with `likes` (`BEGIN`/`COMMIT`/`ROLLBACK` on one pooled client, `finally` + `release()`), `x = x + 1` in SQL to avoid lost updates, backfilling a new column, denormalization | ✅ |
 | 22 | Concurrency and locking: race conditions, check-then-act, row locks, `SELECT ... FOR UPDATE` in the edit and delete routes, Read Committed, deadlocks | ✅ |
+| 23 | Migrations: numbered schema files, a `schema_migrations` table, a runner that applies each new file in its own transaction, baselining an existing database, tests built from the migrations | ✅ |
