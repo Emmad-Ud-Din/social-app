@@ -212,28 +212,37 @@ router.delete("/:id", async (req,res)=>{
         return res.status(400).json({ error: 'post id must be a number' });
     }
 
+    const client = await pool.connect();
+
     try{
-        const found= await pool.query(
-            `SELECT user_id FROM posts WHERE id = $1`,
+        await client.query('BEGIN');
+        const found= await client.query(
+            `SELECT user_id FROM posts WHERE id = $1 FOR UPDATE`,
             [postId]
         );
         const post = found.rows[0]
 
         if(!post){
+            await client.query('ROLLBACK');
             return res.status(404).json({error:"Post not found"})
         }
 
         if(post.user_id !== req.userId){
+            await client.query('ROLLBACK');
             return res.status(403).json({error:"you can only delete your own post"});
         }
 
-        await pool.query('DELETE FROM posts WHERE id=$1',[postId]);
+       await client.query('DELETE FROM posts WHERE id=$1',[postId]);
+       await client.query('COMMIT');
         res.status(204).end();
     }
     catch(err){
+        await client.query('ROLLBACK');
         console.error(err);
         res.status(500).json({error:"Something went wrong"});
 
+    }finally{
+        client.release();
     }
 });
 
