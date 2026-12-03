@@ -250,3 +250,4 @@ users ──< friendships >── users
 | 18 | Feature: profile pages, privacy that depends on who is looking (allowlist), `count(*)`, `AND`/`OR` precedence, route order (`/search` before `/:id`) | ✅ |
 | 19 | Feature: editing your profile, `/me` routes, partial updates with `COALESCE`, `NULLIF` (NULL vs `''`), `??` | ✅ |
 | 20 | Feature: unfriending, rejecting and cancelling requests with one `DELETE`, a `WHERE` that only matches your own rows (no 403 needed), 204 vs 200 | ✅ |
+| 21 | Transactions: a stored `like_count` kept in step with `likes` (`BEGIN`/`COMMIT`/`ROLLBACK` on one pooled client, `finally` + `release()`), `x = x + 1` in SQL to avoid lost updates, backfilling a new column, denormalization | ✅ |
