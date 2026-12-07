@@ -16,13 +16,23 @@ router.post("/signup", async (req, res) => {
     }
 
     try {
+        if (typeof display_name !== 'string') {
+            return res.status(400).json({ error: 'Display name must be between 1 and 50 characters' });
+        }
+
+        const trimmedName = display_name.trim();
+
+        if (trimmedName.length < 1 || trimmedName.length > 50) {
+            return res.status(400).json({ error: 'Display name must be between 1 and 50 characters' });
+        }
+
         const passwordHash = await bcrypt.hash(password, 10);
 
         const result = await pool.query(
             `INSERT INTO users (email, display_name, password_hash)
              VALUES ($1, $2, $3)
              RETURNING id, email, display_name, date_created`,
-            [email, display_name, passwordHash]
+            [email, trimmedName, passwordHash]
         );
         res.status(201).json(result.rows[0]);
 

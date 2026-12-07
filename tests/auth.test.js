@@ -61,3 +61,12 @@ test('feed without a token is 401', async()=>{
     assert.strictEqual(res.status, 401);
     assert.strictEqual(res.body.error, 'login required')
 })
+
+test('signup with display_name over 50 characters is 400', async()=>{
+    const res = await request(app)
+    .post('/signup')
+    .send({email:'long@email.com', display_name:'x'.repeat(51), password: 'correct horse battery'});
+
+    assert.strictEqual(res.status, 400);
+    assert.strictEqual(res.body.error, 'Display name must be between 1 and 50 characters');
+})

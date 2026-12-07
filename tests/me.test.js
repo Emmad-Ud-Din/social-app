@@ -64,7 +64,7 @@ test('a blank name is 400', async () => {
     const res = await editAnn({ display_name: '   ' });
 
     assert.strictEqual(res.status, 400);
-    assert.strictEqual(res.body.error, 'display_name must be 1 to 50 characters');
+    assert.strictEqual(res.body.error, 'Display name must be between 1 and 50 characters');
 });
 
 test('a bio over 160 characters is 400', async () => {

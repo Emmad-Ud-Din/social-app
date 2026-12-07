@@ -158,7 +158,7 @@ into Unlike on posts you already liked (`liked_by_me`).
 
 | Method | Route | Body | Success | Errors |
 |---|---|---|---|---|
-| POST | `/signup` | `{ "email", "display_name", "password" }` | 201, the new user (never the password hash) | 400 missing field or password under 8 characters, 409 email already registered |
+| POST | `/signup` | `{ "email", "display_name", "password" }` | 201, the new user (never the password hash) | 400 missing field, password under 8 characters or display name not 1–50 characters, 409 email already registered |
 | POST | `/login` | `{ "email", "password" }` | 200 `{ "token": "..." }`, valid for 1 hour | 400 missing field, 401 invalid email or password, 429 after 5 wrong passwords for the same email (blocked for 15 minutes) |
 
 Passwords are hashed with bcrypt before they are stored. The token is a JWT

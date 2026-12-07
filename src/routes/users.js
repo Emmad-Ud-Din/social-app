@@ -41,7 +41,7 @@ router.patch('/me', async(req,res)=>{
 
     if(name!==undefined){
         if(typeof name !=='string' || name.trim().length<1||name.trim().length>50){
-            return res.status(400).json({error:'display_name must be 1 to 50 characters'});
+            return res.status(400).json({error:'Display name must be between 1 and 50 characters'});
         }
         name = name.trim();
     }
