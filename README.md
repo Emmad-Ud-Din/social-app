@@ -19,6 +19,7 @@ src/
   middleware/errors.js     JSON 404 for unknown routes, central error handler
   middleware/loginLimiter.js  blocks login after 5 wrong passwords (15 min)
   middleware/validate.js   checks a request body against a Zod schema (400 if invalid)
+  schemas/common.js        validation rules shared by several routes (display name)
   routes/auth.js           /signup, /login
   routes/posts.js          /posts, /posts/:id, likes, comments
   routes/feed.js           /feed
@@ -291,4 +292,4 @@ users ──< friendships >── users
 | 21 | Transactions: a stored `like_count` kept in step with `likes` (`BEGIN`/`COMMIT`/`ROLLBACK` on one pooled client, `finally` + `release()`), `x = x + 1` in SQL to avoid lost updates, backfilling a new column, denormalization | ✅ |
 | 22 | Concurrency and locking: race conditions, check-then-act, row locks, `SELECT ... FOR UPDATE` in the edit and delete routes, Read Committed, deadlocks | ✅ |
 | 23 | Migrations: numbered schema files, a `schema_migrations` table, a runner that applies each new file in its own transaction, baselining an existing database, tests built from the migrations | ✅ |
-| 24 | Validation with Zod: schemas, a reusable `validate(schema)` middleware (a closure), `safeParse`, trimming and dropping unknown fields, refactoring with the tests as a safety net | 🚧 sign-up done |
+| 24 | Validation with Zod: schemas, a reusable `validate(schema)` middleware (a closure), `safeParse`, trimming and dropping unknown fields, refactoring with the tests as a safety net, `.optional()` and `.refine()`, one shared rule in `schemas/common.js` | ✅ (sign-up, login, `PATCH /users/me`) |

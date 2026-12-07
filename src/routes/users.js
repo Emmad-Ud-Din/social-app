@@ -2,7 +2,20 @@ const express = require('express');
 const router = express.Router();
 const pool = require('../db');
 const requireAuth = require('../middleware/auth');
+const {displayName}= require('../schemas/common');
+const validate=require('../middleware/validate');
+const {z}= require('zod');
 router.use(requireAuth);
+
+const BIO_MESSAGE='bio must be at most 160 characters';
+
+const editMeSchema=z.object({
+    display_name: displayName.optional(),
+    bio:z.string(BIO_MESSAGE).trim().max(160,BIO_MESSAGE).optional(),
+}).refine(
+    data => data.display_name!==undefined||data.bio!==undefined,
+    'nothing to update'
+);
 
 router.get('/search', async (req, res) => {
     const raw = req.query.q;
@@ -31,26 +44,9 @@ router.get('/search', async (req, res) => {
     res.json({ users: result.rows });
 });
 
-router.patch('/me', async(req,res)=>{
+router.patch('/me', validate(editMeSchema), async(req,res)=>{
     let name = req.body?.display_name;
     let bio = req.body?.bio;
-
-    if(name===undefined && bio===undefined){
-        return res.status(400).json({error:'nothing to update'});
-    }
-
-    if(name!==undefined){
-        if(typeof name !=='string' || name.trim().length<1||name.trim().length>50){
-            return res.status(400).json({error:'Display name must be between 1 and 50 characters'});
-        }
-        name = name.trim();
-    }
-    if(bio !== undefined){
-        if(typeof bio !== 'string'||bio.trim().length>160){
-            return res.status(400).json({error:'bio must be at most 160 characters'});
-        }
-        bio=bio.trim();
-    }
 
     const result = await pool.query(`
         update users
