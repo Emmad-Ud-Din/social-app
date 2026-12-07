@@ -18,6 +18,7 @@ src/
   middleware/auth.js       requireAuth: checks the login token
   middleware/errors.js     JSON 404 for unknown routes, central error handler
   middleware/loginLimiter.js  blocks login after 5 wrong passwords (15 min)
+  middleware/validate.js   checks a request body against a Zod schema (400 if invalid)
   routes/auth.js           /signup, /login
   routes/posts.js          /posts, /posts/:id, likes, comments
   routes/feed.js           /feed
@@ -158,7 +159,7 @@ into Unlike on posts you already liked (`liked_by_me`).
 
 | Method | Route | Body | Success | Errors |
 |---|---|---|---|---|
-| POST | `/signup` | `{ "email", "display_name", "password" }` | 201, the new user (never the password hash) | 400 missing field, password under 8 characters or display name not 1–50 characters, 409 email already registered |
+| POST | `/signup` | `{ "email", "display_name", "password" }` | 201, the new user (never the password hash) | 400 missing field, invalid email, password under 8 characters or display name not 1–50 characters, 409 email already registered |
 | POST | `/login` | `{ "email", "password" }` | 200 `{ "token": "..." }`, valid for 1 hour | 400 missing field, 401 invalid email or password, 429 after 5 wrong passwords for the same email (blocked for 15 minutes) |
 
 Passwords are hashed with bcrypt before they are stored. The token is a JWT
@@ -290,3 +291,4 @@ users ──< friendships >── users
 | 21 | Transactions: a stored `like_count` kept in step with `likes` (`BEGIN`/`COMMIT`/`ROLLBACK` on one pooled client, `finally` + `release()`), `x = x + 1` in SQL to avoid lost updates, backfilling a new column, denormalization | ✅ |
 | 22 | Concurrency and locking: race conditions, check-then-act, row locks, `SELECT ... FOR UPDATE` in the edit and delete routes, Read Committed, deadlocks | ✅ |
 | 23 | Migrations: numbered schema files, a `schema_migrations` table, a runner that applies each new file in its own transaction, baselining an existing database, tests built from the migrations | ✅ |
+| 24 | Validation with Zod: schemas, a reusable `validate(schema)` middleware (a closure), `safeParse`, trimming and dropping unknown fields, refactoring with the tests as a safety net | 🚧 sign-up done |

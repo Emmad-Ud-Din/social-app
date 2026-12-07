@@ -4,35 +4,33 @@ const pool = require('../db');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { checkLoginLimit, recordFailure, clearFailures } = require('../middleware/loginLimiter');
+const validate= require('../middleware/validate');
+const {z}= require ('zod');
 
 
-router.post("/signup", async (req, res) => {
+//schemas
+const NAME_MESSAGE= 'Display name must be between 1 and 50 characters';
+const REQUIRED= 'email, display_name and password are required';
+
+const signupSchema= z.object({
+    email: z.string(REQUIRED).email('email is not valid'),
+    display_name: z.string(REQUIRED).trim().min(1,NAME_MESSAGE).max(50,NAME_MESSAGE),
+    password: z.string(REQUIRED).min(8,'password must be at least 8 characters'),
+});
+
+
+//routes
+router.post("/signup", validate(signupSchema),async (req, res) => {
     const { email, display_name, password } = req.body;
-    if (!email || !display_name || !password) {
-        return res.status(400).json({ error: 'email, display_name and password are required' });
-    }
-    if (password.length < 8) {
-        return res.status(400).json({ error: 'password must be at least 8 characters' });
-    }
 
     try {
-        if (typeof display_name !== 'string') {
-            return res.status(400).json({ error: 'Display name must be between 1 and 50 characters' });
-        }
-
-        const trimmedName = display_name.trim();
-
-        if (trimmedName.length < 1 || trimmedName.length > 50) {
-            return res.status(400).json({ error: 'Display name must be between 1 and 50 characters' });
-        }
-
         const passwordHash = await bcrypt.hash(password, 10);
 
         const result = await pool.query(
             `INSERT INTO users (email, display_name, password_hash)
              VALUES ($1, $2, $3)
              RETURNING id, email, display_name, date_created`,
-            [email, trimmedName, passwordHash]
+            [email, display_name, passwordHash]
         );
         res.status(201).json(result.rows[0]);
 
